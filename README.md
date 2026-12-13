@@ -78,8 +78,8 @@ Hal-hal berikut perlu diputuskan sendiri (atau ditebak dari batasan jumlah param
 | Kode sumber / repositori | Tidak ada tautan | Tidak ada pernyataan ketersediaan kode. |
 | Aktivasi dan normalisasi setelah Conv (ReLU/GELU, BatchNorm?) | Tidak disebut | Pilihan umum: BatchNorm + ReLU. |
 | Padding Conv1D | Tidak disebut | Kemungkinan "same" sehingga T = 1000. |
-| Reduction ratio SE | Tidak disebut | Dari selisih parameter (1.656 untuk 3 modul = 552 per modul) berarti 32→8→32 (ratio 4). Ini inferensi, bukan pernyataan makalah. |
-| Struktur MLP (jumlah layer, hidden unit, aktivasi, dropout) | Tidak disebut | Sisa parameter untuk MLP dan norm sekitar 40 ribu; hidden ≈ 192 masuk akal tetapi belum pasti. |
+| Reduction ratio SE | r = 4 (hanya di Gambar 2) | Cocok dengan selisih parameter: 552 per modul (32→8→32). |
+| Struktur MLP | Ada di Gambar 2 | 192→128→64→5, GELU + Dropout; nilai dropout tidak disebut. |
 | Nilai dropout setelah Mamba | Tidak disebut | |
 | Jumlah layer Mamba | Ambigu | Teks menyebut "Mamba stack", tetapi hitungan parameter lebih cocok dengan **satu** layer. |
 | Detail Mamba lain (dt_rank, versi dan implementasi `mamba-ssm`) | Tidak disebut | Default `mamba-ssm` memberi dt_rank = ceil(96/16) = 6. |
@@ -113,3 +113,8 @@ Catatan: makalah juga menyatakan bahwa arsitektur ini **tidak** kausal/streaming
 | HYP | 2119 (12,40%) | 268 (12,49%) | 262 (12,14%) |
 
 Preprocessing: z-score per lead dalam tiap rekaman; tanpa filtering dan segmentasi.
+
+## 5. Implementasi
+
+- Asumsi baseline dan hitungan parameter: [docs/ASUMSI.md](docs/ASUMSI.md)
+- Cara menjalankan: [docs/COLAB.md](docs/COLAB.md)
