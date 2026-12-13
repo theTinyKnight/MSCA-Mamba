@@ -1,0 +1,7 @@
+# torch dan mamba-ssm dipasang terpisah (tergantung CUDA), lihat docs/COLAB.md
+numpy
+pandas
+scipy
+scikit-learn
+wfdb
+tqdm
