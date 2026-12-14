@@ -88,6 +88,46 @@ bawah CI 95% sedikit di bawah nol (−0,0003). Meski begitu, arah perbaikannya k
 (5 dari 5 seed, semua kelas), dan Micro ROC-AUC, Macro PR-AUC, serta Micro F1 naik dengan CI
 di atas nol, tanpa tambahan parameter maupun latensi. Ini mendukung dugaan bahwa sebagian
 hambatan model adalah overfitting. Hasilnya (0,9027) melewati MSCA-Mamba di paper (0,8998),
-tetapi masih di bawah BiMamba (0,9047) dan GRU (0,9062) dari paper. Ablasi augmentasi saja
-dan EMA saja belum dijalankan, jadi kontribusi masing-masing belum bisa dipisahkan. CI dari
-5 seed bersifat deskriptif.
+tetapi masih di bawah BiMamba (0,9047) dan GRU (0,9062) dari paper. Kontribusi masing-masing
+komponen dipisahkan di bagian Ablasi di bawah. CI dari 5 seed bersifat deskriptif.
+
+## Ablasi (5 seed)
+
+Augmentasi dan EMA dilatih terpisah dengan pengaturan yang sama:
+```
+python -m experiments.augment_ema.train --no-ema       # augmentasi saja -> results/augment_only
+python -m experiments.augment_ema.train --no-augment   # EMA saja        -> results/ema_only
+python -m experiments.compare augment_only
+python -m experiments.compare ema_only
+```
+
+| Skenario | Augmentasi | EMA | Macro ROC-AUC | Selisih vs baseline (CI 95%) | Seed > baseline | Macro PR-AUC | Epoch rata-rata |
+|---|---|---|---|---|---|---|---|
+| baseline | - | - | 0,8997 ± 0,0032 | - | - | 0,7629 ± 0,0060 | 19,2 |
+| augment_only | ✔ | - | 0,9020 ± 0,0032 | +0,0023 [−0,0011; +0,0058] | 4/5 | 0,7671 ± 0,0053 | 26,6 |
+| ema_only | - | ✔ | 0,8999 ± 0,0022 | +0,0003 [−0,0013; +0,0018] | 3/5 | 0,7650 ± 0,0049 | 21,4 |
+| augment_ema | ✔ | ✔ | 0,9027 ± 0,0024 | +0,0031 [−0,0003; +0,0065] | 5/5 | 0,7707 ± 0,0040 | 26,2 |
+
+Selisih berpasangan antar-skenario (augment_ema dikurangi ablasinya):
+
+| Pembanding | Macro ROC-AUC | Macro PR-AUC |
+|---|---|---|
+| augment_ema − augment_only (efek menambah EMA) | +0,0007 [−0,0003; +0,0018], 5/5 seed | +0,0037 [+0,0009; +0,0064], 5/5 seed |
+| augment_ema − ema_only (efek menambah augmentasi) | +0,0028 [−0,0004; +0,0060], 4/5 seed | +0,0058 [+0,0013; +0,0102], 5/5 seed |
+
+Tabel lengkap tiap ablasi: `results/comparison_augment_only.md` dan `results/comparison_ema_only.md`.
+
+**Kesimpulan ablasi.**
+- **Augmentasi adalah komponen utama.** Sendirian, augmentasi memberi sebagian besar kenaikan
+  Macro ROC-AUC (+0,0023 dari +0,0031) dan menunda early stopping sama banyaknya dengan
+  gabungannya (26,6 vs 26,2 epoch). Macro F1 dan Weighted F1-nya naik dengan CI di atas nol,
+  tetapi Macro ROC-AUC-nya sendiri belum (CI mencakup nol).
+- **EMA sendirian hampir tidak berpengaruh** (+0,0003, 3 dari 5 seed; tidak ada metrik
+  dengan CI di atas nol).
+- **EMA membantu ketika dipasangkan dengan augmentasi.** Menambahkan EMA di atas augmentasi
+  menaikkan Macro PR-AUC +0,0037 dengan CI di atas nol (5/5 seed), dan menurunkan variasi
+  antar-seed (std Macro ROC-AUC 0,0032 -> 0,0024). Dugaan kami (belum diuji): augmentasi
+  membuat pembaruan bobot lebih berisik, dan EMA meratakannya.
+- Tidak ada skenario yang memenuhi kriteria utama (CI Macro ROC-AUC di atas nol). Selisih
+  antar-skenario kecil dibanding variasi antar-seed, jadi urutan di atas perlu dibaca sebagai
+  kecenderungan, bukan bukti kuat.
