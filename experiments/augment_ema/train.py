@@ -1,12 +1,10 @@
 """Eksperimen augmentasi + EMA (arsitektur sama dengan baseline, 121.149 parameter).
 
-python -m experiments.augment_ema.train --variant aug_ema   # skenario utama (R3)
-python -m experiments.augment_ema.train --variant aug       # ablasi (R1)
-python -m experiments.augment_ema.train --variant ema       # ablasi (R2)
+python -m experiments.augment_ema.train
 Uji pipeline di CPU: MSCA_SLOW_MAMBA=1 python -m experiments.augment_ema.train --smoke
 
-Hasil masuk ke results/augment_ema_<variant>, lalu:
-python -m experiments.compare augment_ema_<variant>
+Hasil masuk ke results/augment_ema, lalu:
+python -m experiments.compare augment_ema
 """
 import argparse
 import copy
@@ -22,18 +20,6 @@ from src.metrics import best_thresholds, evaluate
 from src.model import MSCAMamba, count_params
 
 from .augment import ECGAugment
-
-VARIANTS = {
-    "aug": {"augment": True, "ema": False},
-    "ema": {"augment": False, "ema": True},
-    "aug_ema": {"augment": True, "ema": True},
-}
-
-
-def model_classes():
-    from experiments.bimamba_shared.model import SharedBiMambaMSCA
-    return {"baseline": MSCAMamba, "bimamba_shared": SharedBiMambaMSCA}
-
 
 class EMA:
     """Rata-rata eksponensial bobot; model EMA yang dievaluasi dan disimpan."""
@@ -54,18 +40,18 @@ class EMA:
             e.copy_(b)
 
 
-def train_one(model_cls, cfg, splits, seed, args, device):
+def train_one(splits, seed, args, device):
     # protokol sama persis dengan src/engine.py; yang beda hanya augment dan EMA
     set_seed(seed)
-    model = model_cls().to(device)
+    model = MSCAMamba().to(device)
     gen = torch.Generator().manual_seed(seed)
     train_dl = DataLoader(splits["train"], batch_size=16, shuffle=True, generator=gen)
     val_dl = DataLoader(splits["val"], batch_size=64)
     test_dl = DataLoader(splits["test"], batch_size=64)
     opt = torch.optim.AdamW(model.parameters(), lr=1e-4, weight_decay=1e-4)
     loss_fn = torch.nn.BCEWithLogitsLoss()
-    augment = ECGAugment() if cfg["augment"] else None
-    ema = EMA(model, args.ema_decay) if cfg["ema"] else None
+    augment = ECGAugment()
+    ema = EMA(model, args.ema_decay)
 
     best, best_state, wait, history = -1.0, None, 0, []
     for epoch in range(1, args.epochs + 1):
@@ -73,18 +59,15 @@ def train_one(model_cls, cfg, splits, seed, args, device):
         model.train()
         for x, y in train_dl:
             x, y = x.to(device), y.to(device)
-            if augment:
-                x = augment(x)
+            x = augment(x)
             opt.zero_grad()
             loss = loss_fn(model(x), y)
             loss.backward()
             opt.step()
-            if ema:
-                ema.update(model)
+            ema.update(model)
             total += loss.item() * len(x)
 
-        eval_model = ema.model if ema else model
-        y_val, p_val = predict(eval_model, val_dl, device)
+        y_val, p_val = predict(ema.model, val_dl, device)
         auc = evaluate(y_val, p_val, 0.5)["macro_roc_auc"]
         history.append({"epoch": epoch, "train_loss": total / len(splits["train"]),
                         "val_macro_roc_auc": auc})
@@ -92,19 +75,19 @@ def train_one(model_cls, cfg, splits, seed, args, device):
               f"val_auc {auc:.4f} ({time.time() - start:.0f}s)", flush=True)
 
         if auc > best + 1e-4:
-            best, best_state, wait = auc, copy.deepcopy(eval_model.state_dict()), 0
+            best, best_state, wait = auc, copy.deepcopy(ema.model.state_dict()), 0
         else:
             wait += 1
             if wait >= 7:
                 break
 
-    eval_model = ema.model if ema else model
+    eval_model = ema.model
     eval_model.load_state_dict(best_state)
     thresholds = best_thresholds(*predict(eval_model, val_dl, device))
     result = {
         "seed": seed, "params": count_params(model), "best_val_auc": best,
-        "config": {**cfg, "ema_decay": args.ema_decay if ema else None,
-                   "augment_params": vars(augment) if augment else None},
+        "config": {"augment": True, "ema": True, "ema_decay": args.ema_decay,
+                   "augment_params": vars(augment)},
         "thresholds": thresholds.tolist(),
         "test": evaluate(*predict(eval_model, test_dl, device), thresholds),
         "latency_ms": latency_ms(eval_model, splits["test"][0][0], device),
@@ -115,8 +98,6 @@ def train_one(model_cls, cfg, splits, seed, args, device):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--variant", choices=VARIANTS, default="aug_ema")
-    ap.add_argument("--model", choices=["baseline", "bimamba_shared"], default="baseline")
     ap.add_argument("--data", default="data/ptbxl100.npz")
     ap.add_argument("--out", default="results")
     ap.add_argument("--seeds", type=int, nargs="+", default=SEEDS)
@@ -127,19 +108,17 @@ def main():
     if args.smoke:
         args.epochs, args.seeds, args.out = 1, args.seeds[:1], "data/smoke"
 
-    name = f"augment_ema_{args.variant}" + ("" if args.model == "baseline" else f"_{args.model}")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    out = Path(args.out) / name
+    out = Path(args.out) / "augment_ema"
     out.mkdir(parents=True, exist_ok=True)
     splits = load_splits(args.data, args.smoke)
-    model_cls = model_classes()[args.model]
 
     for seed in args.seeds:
         path = out / f"seed_{seed}.json"
         if path.exists():                     # aman diulang kalau sesi Colab putus
             print("lewati, sudah ada:", path)
             continue
-        model, result = train_one(model_cls, VARIANTS[args.variant], splits, seed, args, device)
+        model, result = train_one(splits, seed, args, device)
         torch.save(model.state_dict(), out / f"seed_{seed}.pt")
         path.write_text(json.dumps(result, indent=2))
         print("test macro ROC-AUC:", round(result["test"]["macro_roc_auc"], 4))

@@ -31,18 +31,8 @@ Yang ditambahkan hanya dua regularisasi saat training:
 **Hipotesis.** Dengan parameter yang sama, Macro ROC-AUC naik di atas baseline dan mendekati
 atau melampaui BiMamba di paper (0,9047), tanpa menambah latensi inferensi.
 
-**Skenario.**
-
-| Kode | Augmentasi | EMA | Folder hasil | Peran |
-|---|---|---|---|---|
-| R0 | - | - | `results/baseline` | pembanding (`train.py`) |
-| R1 | ✔ | - | `results/augment_ema_aug` | ablasi |
-| R2 | - | ✔ | `results/augment_ema_ema` | ablasi |
-| R3 | ✔ | ✔ | `results/augment_ema_aug_ema` | **skenario utama** |
-| R4 (opsional) | ✔ | ✔ | `results/augment_ema_aug_ema_bimamba_shared` | digabung dengan eksperimen Shared BiMamba |
-
-Pola 2 x 2 (R0–R3) dipakai supaya efek augmentasi dan efek EMA bisa dipisahkan.
-Kalau waktu GPU terbatas, jalankan R3 dulu, lalu R1 dan R2.
+**Skenario.** Hanya satu skenario: augmentasi + EMA, hasil di `results/augment_ema`.
+Pembandingnya adalah baseline (`train.py`) yang sudah tersimpan di `results/baseline`.
 
 **Kontrol.** Data, split, 5 seed, AdamW (lr 1e-4, wd 1e-4), batch 16, maksimal 30 epoch,
 early stopping (patience 7, min_delta 1e-4), dan threshold dari validation sama dengan
@@ -55,7 +45,7 @@ baseline. Augmentasi hanya saat training; validation dan test memakai sinyal asl
   seed), karena angka paper bisa berbeda akibat asumsi implementasi. Angka paper dipakai
   sebagai pembanding kedua.
 
-**Kriteria.** Dianggap berhasil jika selisih Macro ROC-AUC berpasangan R3 − R0 positif dan
+**Kriteria.** Dianggap berhasil jika selisih Macro ROC-AUC berpasangan (augment_ema − baseline) positif dan
 CI 95%-nya tidak mencakup nol. Target tambahan, kalau tercapai:
 
 | Pembanding (paper) | Macro ROC-AUC | Parameter |
@@ -69,12 +59,7 @@ negatif berarti hambatannya bukan overfitting, dan itu juga temuan yang berguna.
 
 **Cara menjalankan** (setelah langkah instalasi dan data di `docs/COLAB.md`):
 ```
-!python -m experiments.augment_ema.train --variant aug_ema --out /content/drive/MyDrive/msca_results
-!python -m experiments.augment_ema.train --variant aug     --out /content/drive/MyDrive/msca_results
-!python -m experiments.augment_ema.train --variant ema     --out /content/drive/MyDrive/msca_results
+!python -m experiments.augment_ema.train --out /content/drive/MyDrive/msca_results
 !cp -r /content/drive/MyDrive/msca_results/* results/
-!python -m experiments.compare augment_ema_aug_ema
-!python -m experiments.compare augment_ema_aug
-!python -m experiments.compare augment_ema_ema
+!python -m experiments.compare augment_ema
 ```
-Opsional R4: tambahkan `--model bimamba_shared` pada perintah `aug_ema`.
