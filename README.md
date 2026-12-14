@@ -29,6 +29,7 @@ Dokumen ini dibuat untuk membantu reproduksi. Bagian "Yang dijelaskan" bersumber
 | [augment_ema](experiments/augment_ema/) | 121.149 | 0,9027 ± 0,0024 | +0,0031 [−0,0003; +0,0065] |
 | ↳ ablasi augmentasi saja (`augment_only`) | 121.149 | 0,9020 ± 0,0032 | +0,0023 [−0,0011; +0,0058] |
 | ↳ ablasi EMA saja (`ema_only`) | 121.149 | 0,8999 ± 0,0022 | +0,0003 [−0,0013; +0,0018] |
+| [clip_patience](experiments/clip_patience/) | 121.149 | 0,8981 ± 0,0022 | −0,0016 [−0,0036; +0,0005] |
 
 ## Menjalankan
 
@@ -40,9 +41,11 @@ python train.py
 python -m experiments.bimamba_shared.train
 python -m experiments.dil8.train
 python -m experiments.augment_ema.train
+python -m experiments.clip_patience.train
 python -m experiments.compare bimamba_shared
 python -m experiments.compare dil8
 python -m experiments.compare augment_ema
+python -m experiments.compare clip_patience
 ```
 
 Peta paper ke kode: [PAPER_TO_CODE.md](PAPER_TO_CODE.md). Asumsi: [docs/ASUMSI.md](docs/ASUMSI.md).
