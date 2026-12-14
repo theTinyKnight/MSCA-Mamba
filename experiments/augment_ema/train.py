@@ -1,6 +1,8 @@
 """Eksperimen augmentasi + EMA (arsitektur sama dengan baseline, 121.149 parameter).
 
-python -m experiments.augment_ema.train
+python -m experiments.augment_ema.train                 # augmentasi + EMA -> results/augment_ema
+python -m experiments.augment_ema.train --no-ema        # ablasi augmentasi saja -> results/augment_only
+python -m experiments.augment_ema.train --no-augment    # ablasi EMA saja -> results/ema_only
 Uji pipeline di CPU: MSCA_SLOW_MAMBA=1 python -m experiments.augment_ema.train --smoke
 
 Hasil masuk ke results/augment_ema, lalu:
@@ -50,8 +52,8 @@ def train_one(splits, seed, args, device):
     test_dl = DataLoader(splits["test"], batch_size=64)
     opt = torch.optim.AdamW(model.parameters(), lr=1e-4, weight_decay=1e-4)
     loss_fn = torch.nn.BCEWithLogitsLoss()
-    augment = ECGAugment()
-    ema = EMA(model, args.ema_decay)
+    augment = ECGAugment() if args.augment else None
+    ema = EMA(model, args.ema_decay) if args.ema else None
 
     best, best_state, wait, history = -1.0, None, 0, []
     for epoch in range(1, args.epochs + 1):
@@ -59,15 +61,18 @@ def train_one(splits, seed, args, device):
         model.train()
         for x, y in train_dl:
             x, y = x.to(device), y.to(device)
-            x = augment(x)
+            if augment:
+                x = augment(x)
             opt.zero_grad()
             loss = loss_fn(model(x), y)
             loss.backward()
             opt.step()
-            ema.update(model)
+            if ema:
+                ema.update(model)
             total += loss.item() * len(x)
 
-        y_val, p_val = predict(ema.model, val_dl, device)
+        eval_model = ema.model if ema else model
+        y_val, p_val = predict(eval_model, val_dl, device)
         auc = evaluate(y_val, p_val, 0.5)["macro_roc_auc"]
         history.append({"epoch": epoch, "train_loss": total / len(splits["train"]),
                         "val_macro_roc_auc": auc})
@@ -75,19 +80,19 @@ def train_one(splits, seed, args, device):
               f"val_auc {auc:.4f} ({time.time() - start:.0f}s)", flush=True)
 
         if auc > best + 1e-4:
-            best, best_state, wait = auc, copy.deepcopy(ema.model.state_dict()), 0
+            best, best_state, wait = auc, copy.deepcopy(eval_model.state_dict()), 0
         else:
             wait += 1
             if wait >= 7:
                 break
 
-    eval_model = ema.model
     eval_model.load_state_dict(best_state)
     thresholds = best_thresholds(*predict(eval_model, val_dl, device))
     result = {
         "seed": seed, "params": count_params(model), "best_val_auc": best,
-        "config": {"augment": True, "ema": True, "ema_decay": args.ema_decay,
-                   "augment_params": vars(augment)},
+        "config": {"augment": bool(augment), "ema": bool(ema),
+                   "ema_decay": args.ema_decay if ema else None,
+                   "augment_params": vars(augment) if augment else None},
         "thresholds": thresholds.tolist(),
         "test": evaluate(*predict(eval_model, test_dl, device), thresholds),
         "latency_ms": latency_ms(eval_model, splits["test"][0][0], device),
@@ -103,13 +108,18 @@ def main():
     ap.add_argument("--seeds", type=int, nargs="+", default=SEEDS)
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--ema-decay", type=float, default=0.999)
+    ap.add_argument("--no-augment", dest="augment", action="store_false", help="ablasi: EMA saja")
+    ap.add_argument("--no-ema", dest="ema", action="store_false", help="ablasi: augmentasi saja")
     ap.add_argument("--smoke", action="store_true", help="cek pipeline dengan data acak")
     args = ap.parse_args()
     if args.smoke:
         args.epochs, args.seeds, args.out = 1, args.seeds[:1], "data/smoke"
+    if not (args.augment or args.ema):
+        ap.error("--no-augment dan --no-ema bersamaan sama dengan baseline; pakai train.py")
+    name = "augment_ema" if args.augment and args.ema else ("augment_only" if args.augment else "ema_only")
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    out = Path(args.out) / "augment_ema"
+    out = Path(args.out) / name
     out.mkdir(parents=True, exist_ok=True)
     splits = load_splits(args.data, args.smoke)
 
