@@ -63,3 +63,16 @@ negatif berarti hambatannya bukan overfitting, dan itu juga temuan yang berguna.
 !cp -r /content/drive/MyDrive/msca_results/* results/
 !python -m experiments.compare augment_ema
 ```
+
+## Hasil (5 seed)
+| Metrik | Baseline | augment_ema | Selisih (CI 95%) |
+|---|---|---|---|
+| Macro ROC-AUC | 0,8997 ± 0,0032 | 0,9027 ± 0,0024 | +0,0031 [−0,0003; +0,0065] |
+| Micro ROC-AUC | 0,9198 ± 0,0017 | 0,9233 ± 0,0017 | +0,0035 [+0,0011; +0,0058] |
+| Macro PR-AUC | 0,7629 ± 0,0060 | 0,7707 ± 0,0040 | +0,0079 [+0,0017; +0,0141] |
+| Macro F1 | 0,6987 ± 0,0072 | 0,7059 ± 0,0052 | +0,0072 [−0,0006; +0,0150] |
+
+**Kesimpulan.** Kriteria utama belum terpenuhi: CI 95% selisih Macro ROC-AUC masih memuat
+nol (tipis). Rata-ratanya naik, dan Macro PR-AUC, Micro ROC-AUC, serta Micro F1 naik dengan
+CI di atas nol, tanpa menambah parameter. Target BiMamba paper (0,9047) tidak tercapai.
+Karena augmentasi dan EMA diuji sekaligus, andil masing-masing belum bisa dipisahkan.
