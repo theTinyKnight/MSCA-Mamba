@@ -26,7 +26,7 @@ Dokumen ini dibuat untuk membantu reproduksi. Bagian "Yang dijelaskan" bersumber
 |---|---|---|---|
 | [bimamba_shared](experiments/bimamba_shared/) | 121.245 | 0,8975 ± 0,0020 | −0,0022 [−0,0043; −0,0002] |
 | [dil8](experiments/dil8/) | 188.325 | 0,8999 ± 0,0011 | +0,0002 [−0,0037; +0,0040] |
-| [augment_ema](experiments/augment_ema/) | 121.149 | belum dijalankan | - |
+| [augment_ema](experiments/augment_ema/) | 121.149 | 0,9027 ± 0,0024 | +0,0031 [−0,0003; +0,0065] |
 
 ## Menjalankan
 
@@ -37,8 +37,10 @@ python -m tests.test_model
 python train.py
 python -m experiments.bimamba_shared.train
 python -m experiments.dil8.train
+python -m experiments.augment_ema.train
 python -m experiments.compare bimamba_shared
 python -m experiments.compare dil8
+python -m experiments.compare augment_ema
 ```
 
 Peta paper ke kode: [PAPER_TO_CODE.md](PAPER_TO_CODE.md). Asumsi: [docs/ASUMSI.md](docs/ASUMSI.md).
