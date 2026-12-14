@@ -8,6 +8,41 @@ Dokumen ini dibuat untuk membantu reproduksi. Bagian "Yang dijelaskan" bersumber
 
 ---
 
+## Hasil Reproduksi (test set, 5 seed, mean ± std)
+
+| Metrik | Paper | Kami | Capaian |
+|---|---|---|---|
+| Macro ROC-AUC | 0,8998 ± 0,0022 | 0,8997 ± 0,0032 | 100,0% |
+| Micro ROC-AUC | 0,9119 ± 0,0052 | 0,9198 ± 0,0017 | 100,9% |
+| Macro PR-AUC | 0,7651 ± 0,0036 | 0,7629 ± 0,0060 | 99,7% |
+| Macro F1 | 0,7038 ± 0,0045 | 0,6987 ± 0,0072 | 99,3% |
+| Micro F1 | 0,7474 ± 0,0074 | 0,7451 ± 0,0044 | 99,7% |
+| Weighted F1 | 0,7494 ± 0,0039 | 0,7450 ± 0,0065 | 99,4% |
+| Subset accuracy | 0,5691 ± 0,0143 | 0,5697 ± 0,0139 | 100,1% |
+
+## Eksperimen
+
+| Eksperimen | Parameter | Macro ROC-AUC | Selisih vs baseline (CI 95%) |
+|---|---|---|---|
+| [bimamba_shared](experiments/bimamba_shared/) | 121.245 | 0,8975 ± 0,0020 | −0,0022 [−0,0043; −0,0002] |
+| [dil8](experiments/dil8/) | 188.325 | 0,8999 ± 0,0011 | +0,0002 [−0,0037; +0,0040] |
+| [augment_ema](experiments/augment_ema/) | 121.149 | belum dijalankan | - |
+
+## Menjalankan
+
+Instalasi dan unduh data: [docs/COLAB.md](docs/COLAB.md). Setelah itu:
+
+```
+python -m tests.test_model
+python train.py
+python -m experiments.bimamba_shared.train
+python -m experiments.dil8.train
+python -m experiments.compare bimamba_shared
+python -m experiments.compare dil8
+```
+
+Peta paper ke kode: [PAPER_TO_CODE.md](PAPER_TO_CODE.md). Asumsi: [docs/ASUMSI.md](docs/ASUMSI.md).
+
 ## 1. Gambaran Umum
 
 MSCA-Mamba (Multi-Scale Channel-Attentive Mamba) adalah model kompak (**121.149 parameter**, ~0,46 MB FP32) dengan desain *morphology-to-sequence*: fitur morfologi multi-skala diekstrak, direkalibrasi per cabang, digabung, lalu diproses oleh satu blok Mamba searah.
@@ -113,8 +148,3 @@ Catatan: makalah juga menyatakan bahwa arsitektur ini **tidak** kausal/streaming
 | HYP | 2119 (12,40%) | 268 (12,49%) | 262 (12,14%) |
 
 Preprocessing: z-score per lead dalam tiap rekaman; tanpa filtering dan segmentasi.
-
-## 5. Implementasi
-
-- Asumsi baseline dan hitungan parameter: [docs/ASUMSI.md](docs/ASUMSI.md)
-- Cara menjalankan: [docs/COLAB.md](docs/COLAB.md)

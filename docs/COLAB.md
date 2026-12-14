@@ -5,6 +5,9 @@ Resep versi di bawah berasal dari laporan pengguna (Maret 2026,
 https://github.com/state-spaces/mamba/issues/857). Versi Colab bisa sudah berubah,
 jadi cek dulu `!python -V` (wheel ini untuk Python 3.12).
 
+**Penting:** Runtime -> Change runtime type -> T4 GPU, dan pilih **Runtime version** yang
+memakai Python 3.12 (versi terbaru memakai 3.13 dan wheel di bawah tidak cocok).
+
 ## 1. Instalasi
 ```
 !pip install uv
