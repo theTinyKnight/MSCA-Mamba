@@ -60,19 +60,34 @@ negatif berarti hambatannya bukan overfitting, dan itu juga temuan yang berguna.
 **Cara menjalankan** (setelah langkah instalasi dan data di `docs/COLAB.md`):
 ```
 !python -m experiments.augment_ema.train --out /content/drive/MyDrive/msca_results
-!cp -r /content/drive/MyDrive/msca_results/* results/
+!cp -r /content/drive/MyDrive/msca_results/augment_ema results/
 !python -m experiments.compare augment_ema
 ```
+Salin folder `augment_ema` saja, jangan seluruh isi Drive, supaya `results/baseline` dari repo
+tidak tertimpa baseline lain yang mungkin tersimpan di Drive.
 
 ## Hasil (5 seed)
-| Metrik | Baseline | augment_ema | Selisih (CI 95%) |
+| Metrik | Baseline | Augment + EMA | Selisih (CI 95%) |
 |---|---|---|---|
 | Macro ROC-AUC | 0,8997 ± 0,0032 | 0,9027 ± 0,0024 | +0,0031 [−0,0003; +0,0065] |
 | Micro ROC-AUC | 0,9198 ± 0,0017 | 0,9233 ± 0,0017 | +0,0035 [+0,0011; +0,0058] |
 | Macro PR-AUC | 0,7629 ± 0,0060 | 0,7707 ± 0,0040 | +0,0079 [+0,0017; +0,0141] |
 | Macro F1 | 0,6987 ± 0,0072 | 0,7059 ± 0,0052 | +0,0072 [−0,0006; +0,0150] |
+| Micro F1 | 0,7451 ± 0,0044 | 0,7520 ± 0,0054 | +0,0069 [+0,0015; +0,0124] |
+| Subset accuracy | 0,5697 ± 0,0139 | 0,5870 ± 0,0063 | +0,0173 [−0,0003; +0,0350] |
 
-**Kesimpulan.** Kriteria utama belum terpenuhi: CI 95% selisih Macro ROC-AUC masih memuat
-nol (tipis). Rata-ratanya naik, dan Macro PR-AUC, Micro ROC-AUC, serta Micro F1 naik dengan
-CI di atas nol, tanpa menambah parameter. Target BiMamba paper (0,9047) tidak tercapai.
-Karena augmentasi dan EMA diuji sekaligus, andil masing-masing belum bisa dipisahkan.
+Parameter sama (121.149). Latensi: 2,40 -> 2,27 ms/rekaman (diukur di Colab, bervariasi
+antar-sesi; augmentasi dan EMA tidak menambah komputasi saat inferensi).
+
+Macro ROC-AUC lebih tinggi dari baseline pada kelima seed, dan naik di semua kelas
+(NORM +0,0027, MI +0,0048, STTC +0,0018, CD +0,0036, HYP +0,0024). Early stopping terjadi
+lebih lambat (rata-rata epoch 26,2 vs 19,2), sesuai dugaan bahwa regularisasi menunda overfitting.
+
+**Kesimpulan.** Kriteria utama belum terpenuhi: selisih Macro ROC-AUC positif, tetapi batas
+bawah CI 95% sedikit di bawah nol (−0,0003). Meski begitu, arah perbaikannya konsisten
+(5 dari 5 seed, semua kelas), dan Micro ROC-AUC, Macro PR-AUC, serta Micro F1 naik dengan CI
+di atas nol, tanpa tambahan parameter maupun latensi. Ini mendukung dugaan bahwa sebagian
+hambatan model adalah overfitting. Hasilnya (0,9027) melewati MSCA-Mamba di paper (0,8998),
+tetapi masih di bawah BiMamba (0,9047) dan GRU (0,9062) dari paper. Ablasi augmentasi saja
+dan EMA saja belum dijalankan, jadi kontribusi masing-masing belum bisa dipisahkan. CI dari
+5 seed bersifat deskriptif.
